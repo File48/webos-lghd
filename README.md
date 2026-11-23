@@ -10,14 +10,14 @@ It was built for one setup: Jellyfin → [Litefin](https://github.com/MoazSalem/
 | DTS / DTS-HD MA in MKV | no sound (LG's demuxer labels it `audio/x-unknown`, nothing decodes it) | decoded on the TV → 5.1 multichannel PCM |
 | Dolby Vision (profile 8) in MKV | HDR10 base layer | Dolby Vision |
 
-> **Scope.** Tested only on an **LG OLED55C24LA (C2), webOS 24 / SDK 9.2.2**, with a Sonos soundbar on eARC and Litefin 2.0.20. Other models and firmware may differ in ways that matter: resource names, ALSA controls, registry paths. It needs root (e.g. via [webosbrew](https://www.webosbrew.org/) / Homebrew Channel). Use at your own risk.
+> **Scope.** Tested only on an **LG OLED55C24LA (C2), webOS 24 / SDK 9.2.2**, with a Sonos soundbar on eARC and Litefin 2.0.20 and 2.10.0. Other models and firmware may differ in ways that matter: resource names, ALSA controls, registry paths. It needs root (e.g. via [webosbrew](https://www.webosbrew.org/) / Homebrew Channel). Use at your own risk.
 
 ## What it is
 
 - **`lghdaudiodec`** decodes TrueHD and DTS with FFmpeg (LGPL build: the TrueHD/MLP/DCA decoders only) into the 8-slot PCM layout LG's DSP expects. It then tells LG's `audiooutputd` that the stream is now PCM, so eARC switches to multichannel PCM. Without that step the TV picks stereo.
 - **`lghddvtag`** sits after LG's MKV demuxer. It spots Dolby Vision RPU NAL units in the first frame and adds the `dolby-vision` caps that LG's DV decoder needs. LG's MP4 demuxer adds these itself; its MKV demuxer doesn't.
 - **Install method.** The plugin is added to a RAM copy of the GStreamer registry, which is bind-mounted over LG's. Nothing is written to system partitions. A reboot, or `uninstall.sh`, undoes it, and a Homebrew Channel boot hook re-applies it at each boot.
-- **Litefin patches** (optional, Litefin 2.0.20 only) are applied as bind mounts. The app itself is never modified. See [Litefin](#litefin).
+- **Litefin patches** (optional, Litefin 2.0.20 only; not needed from 2.10.0) are applied as bind mounts. The app itself is never modified. See [Litefin](#litefin).
 
 ## Build
 
@@ -76,7 +76,15 @@ To skip it for a single boot: `ssh root@TV_IP 'touch /media/developer/lghd/disab
 
 ## Litefin
 
-Litefin 2.0.20 needs three small client-side fixes on webOS 24:
+**Litefin 2.10.0 and later need no patches.** All three fixes below are upstream (the DV hint is [#619](https://github.com/MoazSalem/litefin/pull/619), the track switching is [#596](https://github.com/MoazSalem/litefin/pull/596)). In Litefin's settings, set:
+
+- **DTS Passthrough Force State:** Enable
+- **TrueHD Passthrough Force State:** Enable
+- **Prefer Direct Play Audio:** off
+
+With those settings, lghd and 2.10.0 on a C2 / webOS 24 direct play Dolby Vision MKVs (shown as Dolby Vision) and default or non-default TrueHD and DTS tracks (as 5.1 multichannel PCM).
+
+The rest of this section is for **Litefin 2.0.20**, which needs three small client-side fixes on webOS 24:
 
 1. **Rule removal.** Its "Dolby Vision MKV — Force Remux on WebOS < 25" rule makes Jellyfin reject direct play. You get HLS, and TrueHD is transcoded. Upstream master has already removed this rule.
 2. **DV hint.** Its Dolby Vision hint is the bare `video/mp4; codecs="dvh1"`, and webOS 24's `canPlayType` rejects that. The patch builds the hint from the stream's profile and level, e.g. `dvh1.08.10`.
@@ -92,7 +100,7 @@ python3 litefin/make-patch.py main-5d7218db.js main-37bbcbe8.js main-5166335e.js
 sh install.sh root@TV_IP        # copies litefin/out/* and mounts them
 ```
 
-If Litefin updates, the md5 checks fail and the patches are skipped. Litefin then behaves as it does upstream.
+If Litefin updates, the md5 checks fail and the patches are skipped. Litefin then behaves as it does upstream. If you installed the patches and then updated to 2.10.0, nothing needs removing.
 
 ## How it works / findings
 

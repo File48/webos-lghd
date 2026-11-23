@@ -16,7 +16,7 @@ app (Chromium/WAM) → uMediaServer → starfish-media-pipeline (one process per
 - The ADEC resource can be read from the sink's `index` property. Reading `resource-info` back returns NULL.
 - The stock registry has no element that handles `audio/x-true-hd`, so apps can't play TrueHD and Jellyfin transcodes it.
 - LG's `matroskademux` outputs DTS (core and DTS-HD MA) as `audio/x-unknown, codec-id=A_DTS`. LG's own `dts_audiodec` (rank secondary) only accepts `audio/x-dts`/`x-dtsh`/`x-dtsl`/..., so nothing links and playback is silent. The plugin accepts the `x-unknown, codec-id=A_DTS` caps directly.
-- Litefin 2.0.20 assumes Chromium drops DTS/TrueHD/FLAC from `video.audioTracks`, so for a non-default track of those codecs it asks Jellyfin to remux, which transcodes them. On webOS 24 the native list includes them (e.g. 3 tracks for TrueHD + 2×AC3), and switching natively works, at start and mid-playback; the decoder renegotiates and eARC stays on multichannel PCM. Litefin patch 3 skips the remux on the webOS backend.
+- Litefin 2.0.20 assumes Chromium drops DTS/TrueHD/FLAC from `video.audioTracks`, so for a non-default track of those codecs it asks Jellyfin to remux, which transcodes them. On webOS 24 the native list includes them (e.g. 3 tracks for TrueHD + 2×AC3), and switching natively works, at start and mid-playback; the decoder renegotiates and eARC stays on multichannel PCM. Litefin patch 3 skips the remux on the webOS backend. Fixed upstream from Litefin 2.10.0, when DTS/TrueHD Passthrough Force State is Enable.
 
 ## Why the TV picks stereo for decoded audio
 
